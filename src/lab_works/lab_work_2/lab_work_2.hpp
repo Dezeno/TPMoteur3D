@@ -37,8 +37,8 @@ namespace M3D_ISICG
 		GLuint vbo2	   = GL_INVALID_INDEX;
 		GLuint vao	   = GL_INVALID_INDEX;
 		GLuint ebo	   = GL_INVALID_INDEX;
-		GLint  location;
-		GLint  brightnessLocation;
+		GLint  location = -1;
+		GLint  brightnessLocation = -1;
 		// ================
 
 		// ================ Settings.

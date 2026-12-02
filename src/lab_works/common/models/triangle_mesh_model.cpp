@@ -32,6 +32,16 @@ namespace M3D_ISICG
 		{
 			_loadMesh( scene->mMeshes[ i ], scene );
 		}
+
+		std::partition( _meshes.begin(),
+						_meshes.end(),
+						[]( const TriangleMesh & p_mesh ) -> bool 
+						{ 
+							return p_mesh._material._isOpaque; 
+						}
+					  );
+		
+
 		_meshes.shrink_to_fit();
 
 		std::cout << "Done! "						//
@@ -218,6 +228,28 @@ namespace M3D_ISICG
 
 		// =====================================================
 
+		// ===================================================== NORMAL
+		if (p_mtl->GetTextureCount(aiTextureType_NORMALS) > 0)
+		{
+			p_mtl->GetTexture( aiTextureType_NORMALS, 0, &texturePath );
+			texture = _loadTexture( texturePath, "normal" );
+			if (texture._id != GL_INVALID_INDEX)
+			{
+				material._normalMap = texture;
+				material._hasNormalMap = true;
+			}
+		}
+
+		// =====================================================
+
+		// ===================================================== OPACITY
+		if ( p_mtl->GetTextureCount( aiTextureType_OPACITY ) > 0 )
+		{
+			material._isOpaque = false;
+		}
+
+		// =====================================================
+
 		return material;
 	}
 
@@ -290,15 +322,17 @@ namespace M3D_ISICG
 			}
 
 			// Setup the texture format.
-			glTextureStorage2D( texture._id, 1, internalFormat, image._width, image._height );
+			GLint mipmapLevels = std::floor(std::log2(std::max(image._width, image._height))) +1;
+			glTextureStorage2D( texture._id, mipmapLevels, internalFormat, image._width, image._height );
 			glTextureParameteri( texture._id, GL_TEXTURE_WRAP_S, GL_REPEAT );
 			glTextureParameteri( texture._id, GL_TEXTURE_WRAP_T, GL_REPEAT );
-			glTextureParameteri( texture._id, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
-			glTextureParameteri( texture._id, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+			glTextureParameteri( texture._id, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR );
+			glTextureParameteri( texture._id, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
 
 			// Fill the texture.
 			glTextureSubImage2D(
 				texture._id, 0, 0, 0, image._width, image._height, format, GL_UNSIGNED_BYTE, image._pixels );
+			glGenerateTextureMipmap( texture._id );
 		}
 
 		// Save loaded texture.

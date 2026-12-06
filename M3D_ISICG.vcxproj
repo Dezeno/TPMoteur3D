@@ -78,8 +78,11 @@
     <None Include="src\lab_works\lab_work_4\shaders\mesh.vert" />
     <None Include="src\lab_works\lab_work_5\shaders\mesh_texture.frag" />
     <None Include="src\lab_works\lab_work_5\shaders\mesh_texture.vert" />
+    <None Include="src\lab_works\lab_work_6\shaders\gamma_pass.frag" />
     <None Include="src\lab_works\lab_work_6\shaders\geometry_pass.frag" />
     <None Include="src\lab_works\lab_work_6\shaders\geometry_pass.vert" />
+    <None Include="src\lab_works\lab_work_6\shaders\shading_pass.frag" />
+    <None Include="src\lab_works\lab_work_6\shaders\shading_pass.vert" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>

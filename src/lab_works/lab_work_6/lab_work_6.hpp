@@ -25,29 +25,54 @@ namespace M3D_ISICG
 	  private:
 		// ================ Scene data.
 		void _updateMatrices();
+
 		void _initGBuffer();
+		void _initQuad();
+
+		bool _initGeometryPassProgram();
+		void _geometryPass();
+
+		bool _initShadingPassProgram();
+		void _shadingPass();
+
+		void _initShadingFBO();
+		bool _initGammaPassProgram();
+		void _gammaPass();
 
 		TriangleMeshModel _triangleMeshModel;
 		Camera			  _camera;
 		Mat4f			  _modelMatrix = MAT4F_ID;
 
-		Texture _gBufferTextures[6] {fragPos, normals, ambientColor, diffuseColor, specularColor, depth};
 		// ================
 
 		// ================ GL data.
-		GLuint program       = GL_INVALID_INDEX;
 		GLuint _geometryPassProgram = GL_INVALID_INDEX;
-		GLint  mvpLocation   = -1;
-		GLint  mvLocation    = -1;
-		GLint  lightLocation = -1;
-		GLuint _gBufferFBO	 = 0;
+		GLuint _shadingPassProgram	= GL_INVALID_INDEX;
+		GLuint _gammaPassProgram	= GL_INVALID_INDEX;
+
+		GLint  _mvpLocation			= -1;
+		GLint  _mvLocation			= -1;
+
+		GLint  _lightLocation		= -1;
+		GLint  _gammaLocation		= -1;
+
+		GLuint _fboId				= 0;
+		Texture _gBufferTextures[ 6 ];
+		GLuint _shadingFboId		= 0;
+		GLuint _shadingTextureId	= 0;
+
+		GLuint _quadVao		  = GL_INVALID_INDEX;
+		GLuint _quadVbo		  = GL_INVALID_INDEX;
+		GLuint _quadEbo		  = GL_INVALID_INDEX;
 		// ================
 
 		// ================ Settings.
 		Vec4f _bgColor			 = Vec4f( 0.8f, 0.8f, 0.8f, 1.f ); // Background color
+		Vec3f _lightPosition	 = Vec3f( 500.f, 600.0f, -120.f );
+
 		float _cameraSpeed		 = 0.1f;
 		float _cameraSensitivity = 0.1f;
-		Vec3f _lightPosition	 = Vec3f( 500.f, 600.0f, -120.f );
+		float _gamma			 = 2.2f;
 		// ================
 
 		static const std::string _shaderFolder;

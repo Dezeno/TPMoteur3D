@@ -1,7 +1,7 @@
 {
     "Version": "1.2",
     "Data": {
-        "Source": "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\src\\lab_works\\lab_work_6\\lab_work_6.hpp",
+        "Source": "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\src\\lab_works\\lab_work_project\\lab_work_6.hpp",
         "ProvidedModule": "",
         "Includes": [
             "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\lib\\gl3w\\gl\\gl3w.h",

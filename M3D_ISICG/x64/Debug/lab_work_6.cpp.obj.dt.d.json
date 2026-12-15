@@ -1,7 +1,7 @@
 {
     "Version": "1.2",
     "Data": {
-        "Source": "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\src\\lab_works\\lab_work_6\\lab_work_6.cpp",
+        "Source": "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\src\\lab_works\\lab_work_project\\lab_work_6.cpp",
         "ProvidedModule": "",
         "Includes": [
             "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\lib\\glm\\glm\\gtc\\type_ptr.hpp",
@@ -267,7 +267,7 @@
             "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\lib\\imgui\\imconfig.h",
             "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.52.37025\\include\\stdarg.h",
             "c:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\ucrt\\assert.h",
-            "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\src\\lab_works\\lab_work_6\\lab_work_6.hpp",
+            "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\src\\lab_works\\lab_work_project\\lab_work_6.hpp",
             "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\lib\\gl3w\\gl\\gl3w.h",
             "c:\\users\\fa506\\desktop\\master\\m1\\moteur 3d\\tp\\m3d_isicg-main\\lib\\gl3w\\gl\\glcorearb.h",
             "c:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\um\\windows.h",

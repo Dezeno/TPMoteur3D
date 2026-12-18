@@ -3,7 +3,7 @@
     "revision": 0,
     "rules": [
         {
-            "primary-output": "M3D_ISICG\\x64\\Debug\\camera.obj",
+            "primary-output": "M3D_ISICG\\x64\\Debug\\camera.cpp.obj.dt.obj",
             "outputs": [
                 "M3D_ISICG\\x64\\Debug\\camera.cpp.obj.dt.module.json",
                 "M3D_ISICG\\x64\\Debug\\camera.cpp.obj.dt.d.json"

@@ -50,7 +50,7 @@ namespace M3D_ISICG
 		float _aspectRatio	= float( _screenWidth ) / _screenHeight;
 		float _fovy			= 60.f;
 		float _zNear		= 0.1f;
-		float _zFar			= 1000.f;
+		float _zFar			= 50.f;
 		bool  _perspective	= true;
 		float _orthoSize	= 2.0f;
 

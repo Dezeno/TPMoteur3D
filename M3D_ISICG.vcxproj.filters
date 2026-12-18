@@ -209,5 +209,13 @@
     <None Include="src\lab_works\lab_work_project\shaders\geometry_pass.vert" />
     <None Include="src\lab_works\lab_work_project\shaders\shading_pass.frag" />
     <None Include="src\lab_works\lab_work_project\shaders\shading_pass.vert" />
+    <None Include="src\lab_works\lab_work_project\shaders\ssao_blur_pass.frag" />
+    <None Include="src\lab_works\lab_work_project\shaders\ssao_pass.frag" />
+    <None Include="src\lab_works\lab_work_project\shaders\depth_pass.frag" />
+    <None Include="src\lab_works\lab_work_project\shaders\depth_pass.vert" />
+    <None Include="src\lab_works\lab_work_project\shaders\point_depth_pass.vert" />
+    <None Include="src\lab_works\lab_work_project\shaders\point_depth_pass.frag" />
+    <None Include="src\lab_works\lab_work_project\shaders\bright_pass.frag" />
+    <None Include="src\lab_works\lab_work_project\shaders\gaussian_blur.frag" />
   </ItemGroup>
 </Project>

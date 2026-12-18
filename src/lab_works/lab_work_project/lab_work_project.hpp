@@ -16,6 +16,8 @@ namespace M3D_ISICG
 		LabWorkProject() : BaseLabWork() {}
 		~LabWorkProject();
 
+		static const std::string _shaderFolder;
+
 		bool init() override;
 		void animate( const float p_deltaTime ) override;
 		void render() override;
@@ -25,7 +27,19 @@ namespace M3D_ISICG
 	  private:
 
 		// ================ Scene data.
+		GLuint _createProgram( const std::string & p_vertexFile, const std::string & p_fragmentFile );
+		void   _drawQuad();
+
 		void _updateMatrices();
+
+		void _initDepthBuffer();
+		bool _initDepthPassProgram();
+		void _updateLightMatrix();
+		void _depthPass();
+
+		void _initPointShadowBuffer();
+		bool _initPointDepthPassProgram();
+		void _pointShadowPass();
 
 		void _initGBuffer();
 		void _initQuad();
@@ -36,9 +50,21 @@ namespace M3D_ISICG
 		bool _initShadingPassProgram();
 		void _shadingPass();
 
-		void _initShadingFBO();
+		void _initShadingBuffer();
 		bool _initGammaPassProgram();
 		void _gammaPass();
+
+		void _initAOBuffers( GLuint & p_fbo, GLuint & p_texture );
+		bool _initSSAO();
+		void _initSSAOKernel();
+		void _initSSAONoise();
+		void _ssaoPass();
+
+		bool _initBloom();
+		void _initBloomBuffers();
+		void _brightPass();
+		void _blurPass();
+		void _bloomPass();
 
 		TriangleMeshModel _triangleMeshModel;
 		Camera			  _camera;
@@ -47,20 +73,67 @@ namespace M3D_ISICG
 		// ================
 
 		// ================ GL data.
-		GLuint _geometryPassProgram = GL_INVALID_INDEX;
-		GLuint _shadingPassProgram	= GL_INVALID_INDEX;
-		GLuint _gammaPassProgram	= GL_INVALID_INDEX;
+		GLuint _geometryPassProgram   = GL_INVALID_INDEX;
+		GLuint _shadingPassProgram	  = GL_INVALID_INDEX;
+		GLuint _gammaPassProgram	  = GL_INVALID_INDEX;
+		GLuint _ssaoPassProgram		  = GL_INVALID_INDEX;
+		GLuint _ssaoBlurPassProgram	  = GL_INVALID_INDEX;
+		GLuint _depthPassProgram	  = GL_INVALID_INDEX;
+		GLuint _pointDepthPassProgram = GL_INVALID_INDEX;
+		GLuint _brightPassProgram	  = GL_INVALID_INDEX;
+		GLuint _blurPassProgram		  = GL_INVALID_INDEX;
 
-		GLint  _mvpLocation			= -1;
-		GLint  _mvLocation			= -1;
+		GLint  _mvpLocation			  = -1;
+		GLint  _mvLocation			  = -1;
 
-		GLint  _gammaLocation		= -1;
-		GLint  _exposureLocation	= -1;
+		GLint  _gammaLocation		  = -1;
+		GLint  _exposureLocation	  = -1;
+
+		GLint _ssaoKernelLocation	  = -1;
+		GLint _ssaoProjectionLocation = -1;
+		GLint _ssaoRadiusLocation	  = -1;
+		GLint _ssaoBiasLocation		  = -1;
+		GLint _ssaoPowerLocation	  = -1;
+		GLint _useSSAOLocation		  = -1;
+		GLint _showAOLocation		  = -1;
+		GLint _ambientColorLocation	  = -1;
+
+		GLint _lightMVPLocation	   = -1;
+		GLint _viewToLightLocation = -1;
+		GLint _useShadowsLocation  = -1;
+		GLint _shadowBiasLocation  = -1;
+
+		GLint _pointDepthLightVPLocation  = -1;
+		GLint _pointDepthModelLocation	  = -1;
+		GLint _pointDepthLightPosLocation = -1;
+		GLint _pointDepthFarLocation	  = -1;
+
+		GLint _invViewLocation		   = -1;
+		GLint _usePointShadowsLocation = -1;
+		GLint _pointShadowFarLocation  = -1;
+		GLint _pointShadowBiasLocation = -1;
+
+		GLint _brightThresholdLocation = -1;
+		GLint _blurDirectionLocation   = -1;
+		GLint _useBloomLocation		  = -1;
+		GLint _bloomIntensityLocation = -1;
 
 		GLuint _fboId				= 0;
-		Texture _gBufferTextures[ 6 ];
 		GLuint _shadingFboId		= 0;
+		GLuint _ssaoFboId			= 0;
+		GLuint _ssaoBlurFboId		= 0;
+		GLuint _depthFboId			= 0;
+		GLuint _pointDepthFboId		= 0;
+		GLuint _bloomFboId[ 2 ]		= { 0, 0 }; // horizontal and vertical
+
+		Texture _gBufferTextures[ 6 ];
 		GLuint _shadingTextureId	= 0;
+		GLuint _ssaoTextureId		= 0;
+		GLuint _ssaoBlurTextureId	= 0;
+		GLuint _ssaoNoiseTextureId	= 0;
+		GLuint	_depthTextureId		= 0;
+		GLuint	_pointDepthTextureId = 0;
+		GLuint	_bloomTexturesId[ 2 ]	 = { 0, 0 };
 
 		GLuint _quadVao				= GL_INVALID_INDEX;
 		GLuint _quadVbo				= GL_INVALID_INDEX;
@@ -70,23 +143,27 @@ namespace M3D_ISICG
 		// ================ Settings.
 		struct DirLight
 		{
-			Vec3f direction, ambient, diffuse, specular;
+			Vec3f direction, diffuse, specular;
 		};
 		struct PointLight
 		{
-			Vec3f position, ambient, diffuse, specular;
+			Vec3f position, diffuse, specular;
 			float constant, linear, quadratic;
 		};
 
 		static constexpr int NB_POINT_LIGHTS = 4;
+		static constexpr int SSAO_KERNEL_SIZE = 64;
+		static constexpr int SHADOW_WIDTH = 1024, SHADOW_HEIGHT = 1024;
+		static constexpr int POINT_SHADOW_SIZE = 1024;
 
-		DirLight _dirLight = { Vec3f( -0.2f, -1.f, -0.3f ), Vec3f( 0.2f ), Vec3f( 0.5f ), Vec3f( 1.f ) };
+		std::vector<Vec3f> _ssaoKernel;
+
+		DirLight _dirLight = { Vec3f( -0.2f, -1.f, -0.3f ), Vec3f( 0.15f, 0.2f, 0.35f ), Vec3f( 1.f ) };
 
 		PointLight _pointLights[ NB_POINT_LIGHTS ] = 
 		{ 
 			{ 
 				Vec3f( -0.2f, 0.9f, 1.6f ),
-				Vec3f( 0.12f, 0.045f, 0.01f ),
 				Vec3f( 1.0f, 0.45f, 0.08f ),
 				Vec3f( 1.0f, 0.65f, 0.25f ),
 				1.f, 0.35f, 0.44f 
@@ -94,7 +171,6 @@ namespace M3D_ISICG
 
 			{ 
 				Vec3f( -0.2f, 0.9f, -1.8f ),
-				Vec3f( 0.12f, 0.045f, 0.01f ),
 				Vec3f( 1.0f, 0.45f, 0.08f ),
 				Vec3f( 1.0f, 0.65f, 0.25f ),
 				1.f, 0.35f,0.44f 
@@ -102,7 +178,6 @@ namespace M3D_ISICG
 
 			{ 
 				Vec3f( -0.2f, 2.3f, 1.6f ),
-				Vec3f( 0.12f, 0.045f, 0.01f ),
 				Vec3f( 1.0f, 0.45f, 0.08f ),
 				Vec3f( 1.0f, 0.65f, 0.25f ),
 				1.f, 0.35f, 0.44f 
@@ -110,22 +185,46 @@ namespace M3D_ISICG
 
 			{ 
 				Vec3f( -0.2f, 2.3f, -1.8f ),
-				Vec3f( 0.12f, 0.045f, 0.01f ),
 				Vec3f( 1.0f, 0.45f, 0.08f ),
 				Vec3f( 1.0f, 0.65f, 0.25f ),
 				1.f, 0.35f, 0.44f 
 			} 
 		};
 
+		Mat4f _lightSpaceMatrix = MAT4F_ID;
+		Vec3f _sceneCenter		= Vec3f( -0.2f, 1.9f, -0.1f );
+		float _sceneRadius		= 7.5f;
+
 		Vec4f _bgColor			 = Vec4f( 0.8f, 0.8f, 0.8f, 1.f ); // Background color
+
+		Vec3f _ambientColor		 = Vec3f( 0.3f, 0.22f, 0.15f );
 
 		float _cameraSpeed		 = 0.1f;
 		float _cameraSensitivity = 0.1f;
 		float _gamma			 = 2.2f;
 		float _exposure			 = 1.f;
-		// ================
 
-		static const std::string _shaderFolder;
+		bool  _useSSAO			 = true;
+		bool  _showAO			 = false;
+		float _ssaoRadius		 = 0.4f;
+		float _ssaoBias			 = 0.025f;
+		float _ssaoPower		 = 1.f;
+
+		bool  _useShadows = true;
+		float _shadowBias = 0.005f;
+
+		bool  _usePointShadows		  = true;
+		bool  _pointShadowsDirty	  = true;
+		bool  _pointShadowsEveryFrame = false;
+		float _pointShadowFar		  = 15.f;
+		float _pointShadowBias		  = 0.05f;
+
+		bool  _useBloom			   = true;
+		float _bloomThreshold      = 1.0f;
+		float _bloomIntensity      = 0.8f;
+		int   _bloomBlurIterations = 10;
+		int	  _bloomFinalIndex	   = 0;
+		// ================
 	};
 } // namespace M3D_ISICG
 

@@ -1,6 +1,6 @@
 #version 450
 
-#define KERNEL_SIZE 64
+#define KERNEL_SIZE 32
 
 layout( binding = 0 ) uniform sampler2D uPositionMap;
 layout( binding = 1 ) uniform sampler2D uNormalMap;
@@ -29,6 +29,7 @@ void main()
 	const vec3 fragPos = data.xyz;
 	const vec3 normal = normalize( texelFetch( uNormalMap, coord, 0 ).xyz );
 
+	// Random rotation (4x4 tile)
 	const vec3 randomVec = vec3( texelFetch( uNoiseMap, coord % 4, 0 ).xy, 0.0 );
 
 	const vec3 T   = normalize( randomVec - normal * dot( randomVec, normal ) );
@@ -52,6 +53,7 @@ void main()
 		if ( sceneData.w == 0.0 ) continue;
 		const float sceneZ = sceneData.z;
 
+		// If the visible surface is in front of the sample, apply occlusion
 		const float rangeCheck = smoothstep( 0.0, 1.0, uRadius / abs( fragPos.z - sceneZ ) );
 		occlusion += ( sceneZ >= samplePos.z + uBias ? 1.0 : 0.0 ) * rangeCheck;
 	}

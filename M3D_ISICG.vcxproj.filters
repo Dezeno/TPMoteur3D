@@ -115,6 +115,9 @@
     <ClCompile Include="src\lab_works\lab_work_project\lab_work_project.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\lab_works\lab_work_project\skybox\hosek_wilkie_sky.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\application.hpp">
@@ -183,6 +186,10 @@
     <ClInclude Include="src\lab_works\lab_work_5\lab_work_5.hpp" />
     <ClInclude Include="src\lab_works\lab_work_6\lab_work_6.hpp" />
     <ClInclude Include="src\lab_works\lab_work_project\lab_work_project.hpp" />
+    <ClInclude Include="src\lab_works\lab_work_project\skybox\hosek_wilkie_sky.hpp" />
+    <ClInclude Include="..\..\..\..\..\..\Downloads\HosekWilkie_SkylightModel_C_Source.1.4a\ArHosekSkyModelData_RGB.h" />
+    <ClInclude Include="data\skybox\ArHosekSkyModelData_RGB.h" />
+    <ClInclude Include="src\lab_works\lab_work_project\skybox\ArHosekSkyModelData_RGB.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="src\lab_works\lab_work_1\shaders\lw1.frag">
@@ -217,5 +224,6 @@
     <None Include="src\lab_works\lab_work_project\shaders\point_depth_pass.frag" />
     <None Include="src\lab_works\lab_work_project\shaders\bright_pass.frag" />
     <None Include="src\lab_works\lab_work_project\shaders\gaussian_blur.frag" />
+    <None Include="src\lab_works\lab_work_project\shaders\fxaa_pass.frag" />
   </ItemGroup>
 </Project>

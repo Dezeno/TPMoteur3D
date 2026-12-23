@@ -38,10 +38,13 @@
     <ClCompile Include="src\lab_works\lab_work_5\lab_work_5.cpp" />
     <ClCompile Include="src\lab_works\lab_work_6\lab_work_6.cpp" />
     <ClCompile Include="src\lab_works\lab_work_project\lab_work_project.cpp" />
+    <ClCompile Include="src\lab_works\lab_work_project\skybox\hosek_wilkie_sky.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\utils\image.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\..\..\..\..\Downloads\HosekWilkie_SkylightModel_C_Source.1.4a\ArHosekSkyModelData_RGB.h" />
+    <ClInclude Include="data\skybox\ArHosekSkyModelData_RGB.h" />
     <ClInclude Include="lib\gl3w\GL\gl3w.h" />
     <ClInclude Include="lib\gl3w\GL\glcorearb.h" />
     <ClInclude Include="lib\imgui\backends\imgui_impl_opengl3.h" />
@@ -63,6 +66,8 @@
     <ClInclude Include="src\lab_works\lab_work_5\lab_work_5.hpp" />
     <ClInclude Include="src\lab_works\lab_work_6\lab_work_6.hpp" />
     <ClInclude Include="src\lab_works\lab_work_project\lab_work_project.hpp" />
+    <ClInclude Include="src\lab_works\lab_work_project\skybox\ArHosekSkyModelData_RGB.h" />
+    <ClInclude Include="src\lab_works\lab_work_project\skybox\hosek_wilkie_sky.hpp" />
     <ClInclude Include="src\utils\file_path.hpp" />
     <ClInclude Include="src\utils\gl_utils.hpp" />
     <ClInclude Include="src\utils\image.hpp" />
@@ -88,6 +93,7 @@
     <None Include="src\lab_works\lab_work_project\shaders\bright_pass.frag" />
     <None Include="src\lab_works\lab_work_project\shaders\depth_pass.frag" />
     <None Include="src\lab_works\lab_work_project\shaders\depth_pass.vert" />
+    <None Include="src\lab_works\lab_work_project\shaders\fxaa_pass.frag" />
     <None Include="src\lab_works\lab_work_project\shaders\gamma_pass.frag" />
     <None Include="src\lab_works\lab_work_project\shaders\gaussian_blur.frag" />
     <None Include="src\lab_works\lab_work_project\shaders\geometry_pass.frag" />

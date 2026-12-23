@@ -7,6 +7,7 @@
 #include "common/models/triangle_mesh_model.hpp"
 #include "define.hpp"
 #include <vector>
+#include "skybox/hosek_wilkie_sky.hpp"
 
 namespace M3D_ISICG
 {
@@ -48,27 +49,35 @@ namespace M3D_ISICG
 		void _geometryPass();
 
 		bool _initShadingPassProgram();
+		void _uploadDirLight( const Mat4f & view );
+		void _uploadPointsLights( const Mat4f & view );
+		void _uploadSkyUniforms();
 		void _shadingPass();
 
 		void _initShadingBuffer();
 		bool _initGammaPassProgram();
 		void _gammaPass();
 
-		void _initAOBuffers( GLuint & p_fbo, GLuint & p_texture );
+		void _createColorTarget( GLuint & p_fbo, GLuint & p_texture, const GLenum p_format );
 		bool _initSSAO();
 		void _initSSAOKernel();
 		void _initSSAONoise();
 		void _ssaoPass();
 
 		bool _initBloom();
-		void _initBloomBuffers();
 		void _brightPass();
 		void _blurPass();
 		void _bloomPass();
 
+		bool _initFXAA();
+		void _fxaaPass();
+
+		void _updateSky();
+
 		TriangleMeshModel _triangleMeshModel;
 		Camera			  _camera;
 		Mat4f			  _modelMatrix = MAT4F_ID;
+		HosekWilkieSky	  _sky;
 
 		// ================
 
@@ -82,6 +91,7 @@ namespace M3D_ISICG
 		GLuint _pointDepthPassProgram = GL_INVALID_INDEX;
 		GLuint _brightPassProgram	  = GL_INVALID_INDEX;
 		GLuint _blurPassProgram		  = GL_INVALID_INDEX;
+		GLuint _fxaaPassProgram		  = GL_INVALID_INDEX;
 
 		GLint  _mvpLocation			  = -1;
 		GLint  _mvLocation			  = -1;
@@ -96,7 +106,8 @@ namespace M3D_ISICG
 		GLint _ssaoPowerLocation	  = -1;
 		GLint _useSSAOLocation		  = -1;
 		GLint _showAOLocation		  = -1;
-		GLint _ambientColorLocation	  = -1;
+		GLint _ambientSkyLocation     = -1;
+		GLint _ambientGroundLocation  = -1;
 
 		GLint _lightMVPLocation	   = -1;
 		GLint _viewToLightLocation = -1;
@@ -108,15 +119,32 @@ namespace M3D_ISICG
 		GLint _pointDepthLightPosLocation = -1;
 		GLint _pointDepthFarLocation	  = -1;
 
+		GLint _dirDirectionLocation	   = -1;
+		GLint _dirDiffuseLocation	   = -1;
+		GLint _dirSpecularLocation	   = -1;
 		GLint _invViewLocation		   = -1;
 		GLint _usePointShadowsLocation = -1;
 		GLint _pointShadowFarLocation  = -1;
 		GLint _pointShadowBiasLocation = -1;
 
 		GLint _brightThresholdLocation = -1;
+		GLint _brightSkyThresholdLocation = -1;
 		GLint _blurDirectionLocation   = -1;
 		GLint _useBloomLocation		  = -1;
 		GLint _bloomIntensityLocation = -1;
+
+		GLint _fxaaThresholdMinLocation = -1;
+		GLint _fxaaThresholdMaxLocation = -1;
+		GLint _fxaaSubpixelLocation		= -1;
+		GLint _fxaaShowEdgesLocation	= -1;
+
+		GLint _invProjLocation		= -1;
+		GLint _skyCoeffsLocation	= -1;
+		GLint _skyRadianceLocation	= -1;
+		GLint _sunDirLocation		= -1;
+		GLint _skyFadeLocation		= -1;
+		GLint _skyIntensityLocation = -1;
+		GLint _sunDiscColorLocation = -1;
 
 		GLuint _fboId				= 0;
 		GLuint _shadingFboId		= 0;
@@ -125,6 +153,7 @@ namespace M3D_ISICG
 		GLuint _depthFboId			= 0;
 		GLuint _pointDepthFboId		= 0;
 		GLuint _bloomFboId[ 2 ]		= { 0, 0 }; // horizontal and vertical
+		GLuint _gammaFboId			= 0;
 
 		Texture _gBufferTextures[ 6 ];
 		GLuint _shadingTextureId	= 0;
@@ -133,7 +162,8 @@ namespace M3D_ISICG
 		GLuint _ssaoNoiseTextureId	= 0;
 		GLuint	_depthTextureId		= 0;
 		GLuint	_pointDepthTextureId = 0;
-		GLuint	_bloomTexturesId[ 2 ]	 = { 0, 0 };
+		GLuint	_bloomTexturesId[ 2 ]	 = { 0, 0 }; // horizontal and vertical
+		GLuint	_gammaTextureId		  = 0;
 
 		GLuint _quadVao				= GL_INVALID_INDEX;
 		GLuint _quadVbo				= GL_INVALID_INDEX;
@@ -150,52 +180,32 @@ namespace M3D_ISICG
 			Vec3f position, diffuse, specular;
 			float constant, linear, quadratic;
 		};
+		struct PointLightLocations
+		{
+			GLint position, diffuse, specular, constant, linear, quadratic;
+		};
 
-		static constexpr int NB_POINT_LIGHTS = 4;
-		static constexpr int SSAO_KERNEL_SIZE = 64;
-		static constexpr int SHADOW_WIDTH = 1024, SHADOW_HEIGHT = 1024;
-		static constexpr int POINT_SHADOW_SIZE = 1024;
+		static constexpr int NB_POINT_LIGHTS = 16;
+		static constexpr int SSAO_KERNEL_SIZE = 32;
+		static constexpr int SHADOW_WIDTH = 1024, SHADOW_HEIGHT = 1024; // Shadows resolution
+		static constexpr int POINT_SHADOW_SIZE = 1024; // Point shadows resolution
 
 		std::vector<Vec3f> _ssaoKernel;
 
-		DirLight _dirLight = { Vec3f( -0.2f, -1.f, -0.3f ), Vec3f( 0.15f, 0.2f, 0.35f ), Vec3f( 1.f ) };
+		DirLight   _dirLight = { Vec3f( -0.3f, -1.f, -0.2f ), Vec3f( 2.0f, 1.8f, 1.4f ), Vec3f( 1.f ) };
 
-		PointLight _pointLights[ NB_POINT_LIGHTS ] = 
-		{ 
-			{ 
-				Vec3f( -0.2f, 0.9f, 1.6f ),
-				Vec3f( 1.0f, 0.45f, 0.08f ),
-				Vec3f( 1.0f, 0.65f, 0.25f ),
-				1.f, 0.35f, 0.44f 
-			},
+		PointLight _pointLights[ NB_POINT_LIGHTS ] = {};
 
-			{ 
-				Vec3f( -0.2f, 0.9f, -1.8f ),
-				Vec3f( 1.0f, 0.45f, 0.08f ),
-				Vec3f( 1.0f, 0.65f, 0.25f ),
-				1.f, 0.35f,0.44f 
-			},
+		PointLightLocations _pointLightLocs[ NB_POINT_LIGHTS ] = {};
 
-			{ 
-				Vec3f( -0.2f, 2.3f, 1.6f ),
-				Vec3f( 1.0f, 0.45f, 0.08f ),
-				Vec3f( 1.0f, 0.65f, 0.25f ),
-				1.f, 0.35f, 0.44f 
-			},
-
-			{ 
-				Vec3f( -0.2f, 2.3f, -1.8f ),
-				Vec3f( 1.0f, 0.45f, 0.08f ),
-				Vec3f( 1.0f, 0.65f, 0.25f ),
-				1.f, 0.35f, 0.44f 
-			} 
-		};
+		// Point lights coordinates
+		static constexpr float LIGHT_X[ 4 ] = { -4.f, -1.4f, 1.4f, 3.8f };
+		static constexpr float LIGHT_Z[ 2 ] = { 1.6f, -1.8f };
+		static constexpr float LIGHT_Y[ 2 ] = { 1.0f, 2.5f };
 
 		Mat4f _lightSpaceMatrix = MAT4F_ID;
 		Vec3f _sceneCenter		= Vec3f( -0.2f, 1.9f, -0.1f );
 		float _sceneRadius		= 7.5f;
-
-		Vec4f _bgColor			 = Vec4f( 0.8f, 0.8f, 0.8f, 1.f ); // Background color
 
 		Vec3f _ambientColor		 = Vec3f( 0.3f, 0.22f, 0.15f );
 
@@ -204,26 +214,48 @@ namespace M3D_ISICG
 		float _gamma			 = 2.2f;
 		float _exposure			 = 1.f;
 
+		// SSAO settings
 		bool  _useSSAO			 = true;
 		bool  _showAO			 = false;
 		float _ssaoRadius		 = 0.4f;
 		float _ssaoBias			 = 0.025f;
 		float _ssaoPower		 = 1.f;
 
+		// Directional and point lights shadows settings
 		bool  _useShadows = true;
-		float _shadowBias = 0.005f;
+		float _shadowBias = 0.008f;
 
 		bool  _usePointShadows		  = true;
-		bool  _pointShadowsDirty	  = true;
-		bool  _pointShadowsEveryFrame = false;
 		float _pointShadowFar		  = 15.f;
 		float _pointShadowBias		  = 0.05f;
 
+		// Bloom settings
 		bool  _useBloom			   = true;
 		float _bloomThreshold      = 1.0f;
+		float _bloomSkyThreshold   = 8.0f;
 		float _bloomIntensity      = 0.8f;
 		int   _bloomBlurIterations = 10;
 		int	  _bloomFinalIndex	   = 0;
+
+		// FXAA settings
+		bool  _useFXAA			= true;
+		float _fxaaThresholdMin = 0.0312f;
+		float _fxaaThresholdMax = 0.125f;
+		float _fxaaSubpixel		= 0.75f;
+
+		// Skybox settings
+		bool  _animateSun	 = true;
+		float _timeOfDay	 = 9.f;	 // in hours
+		float _dayDuration	 = 60.f; // in seconds
+		float _skyTurbidity	 = 3.f;
+		float _skyAlbedo	 = 0.3f;
+		float _skyIntensity	 = 0.05f;
+		float _sunIntensity	 = 3.f;
+		float _moonIntensity = 0.3f;
+
+		Vec3f _sunDir = Vec3f( 0.f, 1.f, 0.f );
+		float _skyFade = 1.f; // 1 = full day, 0 = full night
+		Vec3f _sunDiscColor = VEC3F_ZERO;
 		// ================
 	};
 } // namespace M3D_ISICG

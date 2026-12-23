@@ -17,13 +17,13 @@ struct PointLight {
     vec3 diffuse;
     vec3 specular;
 };  
-#define NR_POINT_LIGHTS 4  
+#define NR_POINT_LIGHTS 16
 
 struct Material
 {
     vec3 ambient;
-	vec3  diffuse;
-	vec3  specular;
+	vec3 diffuse;
+	vec3 specular;
 	float shininess;
 };
 
@@ -39,7 +39,8 @@ layout( binding = 5 ) uniform sampler2D uAOMap;
 layout( binding = 6 ) uniform sampler2DShadow uShadowMap;
 layout( binding = 7 ) uniform samplerCubeArray uPointShadowMaps;
 
-uniform vec3 uAmbient;
+uniform vec3 uAmbientSky;
+uniform vec3 uAmbientGround;
 uniform bool uUseSSAO;
 uniform bool uShowAO;
 
@@ -52,12 +53,24 @@ uniform bool  uUsePointShadows;
 uniform float uPointShadowFar;
 uniform float uPointShadowBias;
 
+uniform mat4  uInvProj;
+uniform vec3  uSkyCoeffs[ 9 ];
+uniform vec3  uSkyRadiance;
+uniform vec3  uSunDir;
+uniform float uSkyFade;
+uniform float uSkyIntensity;
+uniform vec3  uSunDiscColor;
+
 layout ( location = 0 ) out vec4 fragColor;
 
 vec3 CalcDirLight(DirLight light, Material mat, vec3 normal, vec3 viewDir, float shadow);
 vec3 CalcPointLight(PointLight light, Material mat, vec3 normal, vec3 fragPos, vec3 viewDir, int index);
 float CalcShadow(vec3 fragPos, vec3 normal, vec3 lightDir);
 float CalcPointShadow( int index, vec3 fragPos, vec3 lightPos );
+vec3 ViewRay( ivec2 coord );
+vec3 HosekWilkie( vec3 dir );
+float Hash( vec3 p );
+vec3 SkyColor( vec3 dir );
 
 const vec3 gridSamplingDisk[ 20 ] = vec3[](
 	vec3( 1, 1, 1 ), vec3( 1, -1, 1 ), vec3( -1, -1, 1 ), vec3( -1, 1, 1 ),
@@ -71,7 +84,11 @@ void main()
 	ivec2 coord = ivec2(gl_FragCoord.xy);
 
 	vec4 data = texelFetch(uPositionMap, coord, 0);
-	if ( data.w == 0.0 ) discard;
+	if ( data.w == 0.0 )
+	{
+		fragColor = vec4( SkyColor( ViewRay( coord ) ), 1.0 );
+		return;
+	}
 
 	vec3 fragPos	= data.xyz;
 	vec3 normal		= normalize( texelFetch( uNormalMap, coord, 0 ).xyz );
@@ -93,11 +110,15 @@ void main()
 	    return;
     }
 
-    vec3 result = uAmbient * mat.ambient * ao;
+    vec3 normalW = mat3( uInvView ) * normal;
+	vec3 ambient = mix( uAmbientGround, uAmbientSky, 0.5 + 0.5 * normalW.y );
+	vec3 result	 = ambient * mat.diffuse * ao;
     float shadow = uUseShadows ? CalcShadow( fragPos, normal, normalize( -uDirLight.direction ) ) : 1.0;
     result += CalcDirLight( uDirLight, mat, normal, viewDir, shadow );
     for ( int i = 0; i < NR_POINT_LIGHTS; i++ )
-	    result += CalcPointLight( uPointLights[ i ], mat, normal, fragPos, viewDir, i );
+	{
+		result += CalcPointLight( uPointLights[ i ], mat, normal, fragPos, viewDir, i );
+	}
 
 	fragColor = vec4(result, 1.0);
 }
@@ -198,4 +219,67 @@ float CalcPointShadow( int index, vec3 fragPos, vec3 lightPos )
 		if ( currentDepth - uPointShadowBias > closest ) shadow += 1.0;
 	}
 	return 1.0 - shadow / 20.0;
+}
+
+/*
+	World-space view ray of the current pixel.
+*/
+vec3 ViewRay( ivec2 coord )
+{
+	vec2 ndc	  = ( vec2( coord ) + 0.5 ) / vec2( textureSize( uPositionMap, 0 ) ) * 2.0 - 1.0;
+	vec4 v		  = uInvProj * vec4( ndc, 1.0, 1.0 );
+	vec3 viewDir  = v.xyz / v.w;
+
+	return normalize( mat3( uInvView ) * viewDir );
+}
+
+/*
+	Hosek-Wilkie sky radiance
+*/
+vec3 HosekWilkie( vec3 dir )
+{
+	const float cosTheta = max( dir.y, 0.0 );
+	const float cosGamma = clamp( dot( dir, uSunDir ), -1.0, 1.0 );
+	const float gamma	 = acos( cosGamma );
+
+	const vec3 A = uSkyCoeffs[ 0 ], B = uSkyCoeffs[ 1 ], C = uSkyCoeffs[ 2 ];
+	const vec3 D = uSkyCoeffs[ 3 ], E = uSkyCoeffs[ 4 ], Fc = uSkyCoeffs[ 5 ];
+	const vec3 G = uSkyCoeffs[ 6 ], H = uSkyCoeffs[ 7 ], I = uSkyCoeffs[ 8 ];
+
+	const vec3 chi = ( 1.0 + cosGamma * cosGamma ) / pow( 1.0 + I * I - 2.0 * I * cosGamma, vec3( 1.5 ) );
+
+	const vec3 F = ( 1.0 + A * exp( B / ( cosTheta + 0.01 ) ) ) * ( C + D * exp( E * gamma ) + Fc * cosGamma * cosGamma + G * chi + H * sqrt( cosTheta ) );
+
+	return max( F * uSkyRadiance, vec3( 0.0 ) );
+}
+
+float Hash( vec3 p )
+{
+	p = fract( p * 0.3183099 + vec3( 0.71, 0.113, 0.419 ) );
+	p *= 17.0;
+
+	return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) );
+}
+
+vec3 SkyColor( vec3 dir )
+{
+	const float night = 1.0 - uSkyFade;
+
+	vec3 color = HosekWilkie( dir ) * uSkyIntensity * uSkyFade;
+	color += uSunDiscColor * smoothstep( 0.99975, 0.99990, dot( dir, uSunDir ) );
+
+	if ( night > 0.0 )
+	{
+		const float up		= clamp( dir.y, 0.0, 1.0 );
+		const vec3	nightSky = mix( vec3( 0.010, 0.015, 0.030 ), vec3( 0.001, 0.002, 0.006 ), sqrt( up ) );
+
+		const vec3	cell = floor( dir * 220.0 );
+		const float star = step( 0.9985, Hash( cell ) ) * ( 0.5 + 2.0 * Hash( cell + 7.0 ) ) * smoothstep( 0.0, 0.15, dir.y );
+
+		const float moon = smoothstep( 0.9996, 0.9998, dot( dir, -uSunDir ) );
+
+		color += night * ( nightSky + vec3( star ) + vec3( 0.9, 0.95, 1.0 ) * 3.0 * moon );
+	}
+
+	return color;
 }
